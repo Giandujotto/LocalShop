@@ -1,0 +1,33 @@
+export const COLORS = {
+  bg: '#0D1117',
+  surface: '#161B22',
+  card: '#1E2433',
+  cardAlt: '#252D3D',
+  border: '#30363D',
+  accent: '#10B981',
+  accentDim: '#052e16',
+  accentLight: '#34D399',
+  danger: '#EF4444',
+  dangerDim: '#3B1515',
+  warning: '#F59E0B',
+  warningDim: '#451a03',
+  info: '#3B82F6',
+  infoDim: '#1E3A5F',
+  text: '#F1F5F9',
+  textMuted: '#94A3B8',
+  textDim: '#4B5563',
+  vendita: '#EF4444',
+  carico: '#10B981',
+};
+
+export const SIZES = {
+  xs: 10,
+  sm: 12,
+  md: 14,
+  base: 16,
+  lg: 18,
+  xl: 22,
+  xxl: 28,
+  radius: 10,
+  radiusLg: 18,
+};
