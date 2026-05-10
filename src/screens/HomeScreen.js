@@ -34,7 +34,7 @@ export default function HomeScreen({ navigation }) {
     [todayTx]
   );
 
-  const inStockCount = useMemo(() => products.filter(p => p.quantity > 0).length, [products]);
+  const inStockSum = useMemo(() => products.reduce((sum, p) => sum + (p.quantity || 0), 0), [products]);
 
   const handleMarkPaid = (note) => {
     Alert.alert('Segna come pagato', `"${note.text}" (€${note.amount.toFixed(2)}) sarà segnata come pagata.`, [
@@ -78,7 +78,7 @@ export default function HomeScreen({ navigation }) {
           </View>
           <View style={[styles.statCard, { borderTopColor: COLORS.info }]}>
             <Ionicons name="cube" size={22} color={COLORS.info} />
-            <Text style={[styles.statValue, { color: COLORS.info }]}>{inStockCount}</Text>
+            <Text style={[styles.statValue, { color: COLORS.info }]}>{inStockSum}</Text>
             <Text style={styles.statLabel}>In stock</Text>
           </View>
         </View>

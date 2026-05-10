@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
 import { COLORS, SIZES } from '../constants/theme';
 
-const SIZES_LIST = ['33ml', '50ml', 'Monster'];
+const SIZES_LIST = ['25ml', '33ml', '50ml', 'Monster', 'Altro'];
 const TYPES_LIST = ['Bevanda', 'Snack'];
 
 export default function InventoryScreen() {
@@ -24,13 +24,14 @@ export default function InventoryScreen() {
   const [form, setForm] = useState({ name: '', price: '', size: '33ml', type: 'Bevanda' });
 
   const filteredProducts = useMemo(() => {
-    return products.filter(p => {
+    const filtered = products.filter(p => {
       if (filterInStock && p.quantity <= 0) return false;
       if (filterType && p.type !== filterType) return false;
       if (filterSize && p.size !== filterSize) return false;
       if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
       return true;
     });
+    return filtered.sort((a, b) => b.quantity - a.quantity);
   }, [products, filterInStock, filterType, filterSize, search]);
 
   const handleAdd = async () => {
@@ -101,15 +102,22 @@ export default function InventoryScreen() {
       </View>
 
       {/* Filters */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filtersRow} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-        <FilterChip label="✓ In stock" active={filterInStock} onPress={() => setFilterInStock(v => !v)} />
-        {TYPES_LIST.map(t => (
-          <FilterChip key={t} label={t} active={filterType === t} onPress={() => setFilterType(filterType === t ? null : t)} />
-        ))}
-        {SIZES_LIST.map(s => (
-          <FilterChip key={s} label={s} active={filterSize === s} onPress={() => setFilterSize(filterSize === s ? null : s)} />
-        ))}
-      </ScrollView>
+      <View style={styles.filtersContainer}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false} 
+          style={styles.filtersRow} 
+          contentContainerStyle={styles.filtersContent}
+        >
+          <FilterChip label="✓ In stock" active={filterInStock} onPress={() => setFilterInStock(v => !v)} />
+          {TYPES_LIST.map(t => (
+            <FilterChip key={t} label={t} active={filterType === t} onPress={() => setFilterType(filterType === t ? null : t)} />
+          ))}
+          {SIZES_LIST.map(s => (
+            <FilterChip key={s} label={s} active={filterSize === s} onPress={() => setFilterSize(filterSize === s ? null : s)} />
+          ))}
+        </ScrollView>
+      </View>
 
       {/* Count */}
       <Text style={styles.countLabel}>{filteredProducts.length} prodotti</Text>
@@ -212,7 +220,9 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, color: COLORS.text, fontSize: SIZES.base },
 
-  filtersRow: { marginBottom: 8 },
+  filtersContainer: { height: 40, marginBottom: 12 },
+  filtersRow: { flexGrow: 0 },
+  filtersContent: { gap: 8, paddingHorizontal: 16, alignItems: 'center' },
   chip: {
     paddingHorizontal: 14, paddingVertical: 7,
     backgroundColor: COLORS.card, borderRadius: 20,
