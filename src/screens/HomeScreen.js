@@ -14,24 +14,28 @@ export default function HomeScreen({ navigation }) {
   const activeNotes = useMemo(() => notes.filter(n => !n.paid), [notes]);
   const paidNotes = useMemo(() => notes.filter(n => n.paid), [notes]);
 
-  const todayStr = new Date().toDateString();
-  const todayTx = useMemo(
-    () => transactions.filter(t => new Date(t.date).toDateString() === todayStr),
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+  const monthTx = useMemo(
+    () => transactions.filter(t => {
+      const d = new Date(t.date);
+      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+    }),
     [transactions]
   );
 
-  const todayRevenue = useMemo(
-    () => todayTx
+  const monthRevenue = useMemo(
+    () => monthTx
       .filter(t => t.type === 'vendita')
       .reduce((sum, t) => sum + t.items.reduce((s, i) => s + parseFloat(i.price) * parseInt(i.quantity, 10), 0), 0),
-    [todayTx]
+    [monthTx]
   );
 
-  const todayCost = useMemo(
-    () => todayTx
+  const monthCost = useMemo(
+    () => monthTx
       .filter(t => t.type === 'carico')
       .reduce((sum, t) => sum + (t.totalCost || 0), 0),
-    [todayTx]
+    [monthTx]
   );
 
   const inStockSum = useMemo(() => products.reduce((sum, p) => sum + (p.quantity || 0), 0), [products]);
@@ -68,13 +72,13 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.statsRow}>
           <View style={[styles.statCard, { borderTopColor: COLORS.accent }]}>
             <Ionicons name="trending-up" size={22} color={COLORS.accent} />
-            <Text style={[styles.statValue, { color: COLORS.accent }]}>€{todayRevenue.toFixed(2)}</Text>
-            <Text style={styles.statLabel}>Vendite oggi</Text>
+            <Text style={[styles.statValue, { color: COLORS.accent }]}>€{monthRevenue.toFixed(2)}</Text>
+            <Text style={styles.statLabel}>Vendite mese</Text>
           </View>
           <View style={[styles.statCard, { borderTopColor: COLORS.warning }]}>
             <Ionicons name="cart" size={22} color={COLORS.warning} />
-            <Text style={[styles.statValue, { color: COLORS.warning }]}>€{todayCost.toFixed(2)}</Text>
-            <Text style={styles.statLabel}>Spesa oggi</Text>
+            <Text style={[styles.statValue, { color: COLORS.warning }]}>€{monthCost.toFixed(2)}</Text>
+            <Text style={styles.statLabel}>Spesa mese</Text>
           </View>
           <View style={[styles.statCard, { borderTopColor: COLORS.info }]}>
             <Ionicons name="cube" size={22} color={COLORS.info} />

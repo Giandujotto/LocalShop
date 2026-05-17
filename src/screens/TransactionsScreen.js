@@ -11,6 +11,12 @@ import { COLORS, SIZES } from '../constants/theme';
 function VenditaScreen() {
   const { products, addVendita } = useApp();
   const [cart, setCart] = useState([]); // [{ productId, quantity, price }]
+
+  const availableProducts = useMemo(() => {
+    return products
+      .filter(p => p.quantity > 0)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [note, setNote] = useState('');
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -135,7 +141,7 @@ function VenditaScreen() {
               </TouchableOpacity>
             </View>
             <FlatList
-              data={products}
+              data={availableProducts}
               keyExtractor={i => i.id}
               style={{ maxHeight: 400 }}
               renderItem={({ item }) => (
