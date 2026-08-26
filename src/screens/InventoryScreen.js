@@ -11,7 +11,7 @@ const SIZES_LIST = ['25ml', '33ml', '50ml', 'Monster', 'Altro'];
 const TYPES_LIST = ['Bevanda', 'Snack'];
 
 export default function InventoryScreen() {
-  const { products, addProduct, deleteProduct } = useApp();
+  const { products, addProduct, deleteProduct, updateProduct } = useApp();
 
   // Filters
   const [filterInStock, setFilterInStock] = useState(false);
@@ -21,6 +21,7 @@ export default function InventoryScreen() {
 
   // Modal
   const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ name: '', price: '', size: '33ml', type: 'Bevanda' });
 
   const filteredProducts = useMemo(() => {
@@ -34,12 +35,29 @@ export default function InventoryScreen() {
     return filtered.sort((a, b) => b.quantity - a.quantity);
   }, [products, filterInStock, filterType, filterSize, search]);
 
-  const handleAdd = async () => {
+  const handleSave = async () => {
     if (!form.name.trim()) { Alert.alert('Errore', 'Inserisci un nome'); return; }
     if (!form.price || isNaN(parseFloat(form.price))) { Alert.alert('Errore', 'Inserisci un prezzo valido'); return; }
-    await addProduct({ name: form.name.trim(), price: form.price, size: form.size, type: form.type });
-    setForm({ name: '', price: '', size: '33ml', type: 'Bevanda' });
+    
+    if (editingId) {
+      await updateProduct(editingId, { name: form.name.trim(), price: parseFloat(form.price), size: form.size, type: form.type });
+    } else {
+      await addProduct({ name: form.name.trim(), price: form.price, size: form.size, type: form.type });
+    }
+    
+    closeModal();
+  };
+
+  const closeModal = () => {
     setShowModal(false);
+    setForm({ name: '', price: '', size: '33ml', type: 'Bevanda' });
+    setEditingId(null);
+  };
+
+  const handleEdit = (product) => {
+    setForm({ name: product.name, price: product.price.toString(), size: product.size, type: product.type });
+    setEditingId(product.id);
+    setShowModal(true);
   };
 
   const handleDelete = (product) => {
@@ -81,9 +99,14 @@ export default function InventoryScreen() {
           Qnt: {item.quantity}
         </Text>
       </View>
-      <TouchableOpacity onPress={() => handleDelete(item)} style={styles.deleteBtn}>
-        <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
-      </TouchableOpacity>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <TouchableOpacity onPress={() => handleEdit(item)} style={styles.actionBtn}>
+          <Ionicons name="pencil" size={18} color={COLORS.info} />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={() => handleDelete(item)} style={styles.actionBtn}>
+          <Ionicons name="trash-outline" size={18} color={COLORS.danger} />
+        </TouchableOpacity>
+      </View>
     </View>
   );
 
@@ -147,8 +170,8 @@ export default function InventoryScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Nuovo Prodotto</Text>
-              <TouchableOpacity onPress={() => setShowModal(false)}>
+              <Text style={styles.modalTitle}>{editingId ? 'Modifica Prodotto' : 'Nuovo Prodotto'}</Text>
+              <TouchableOpacity onPress={closeModal}>
                 <Ionicons name="close" size={24} color={COLORS.textMuted} />
               </TouchableOpacity>
             </View>
@@ -198,9 +221,9 @@ export default function InventoryScreen() {
               ))}
             </View>
 
-            <TouchableOpacity style={styles.saveBtn} onPress={handleAdd} activeOpacity={0.85}>
+            <TouchableOpacity style={styles.saveBtn} onPress={handleSave} activeOpacity={0.85}>
               <Ionicons name="checkmark" size={20} color="#fff" />
-              <Text style={styles.saveBtnText}>Aggiungi Prodotto</Text>
+              <Text style={styles.saveBtnText}>{editingId ? 'Salva Modifiche' : 'Aggiungi Prodotto'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -250,7 +273,7 @@ const styles = StyleSheet.create({
   },
   productPrice: { fontSize: SIZES.base, fontWeight: '800', color: COLORS.text },
   productQty: { fontSize: SIZES.sm, fontWeight: '600', marginTop: 2 },
-  deleteBtn: { padding: 6 },
+  actionBtn: { padding: 6, marginLeft: 4 },
 
   empty: { alignItems: 'center', paddingTop: 80, gap: 10 },
   emptyText: { fontSize: SIZES.lg, color: COLORS.textMuted, fontWeight: '600' },

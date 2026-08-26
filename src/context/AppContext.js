@@ -11,6 +11,11 @@ const KEYS = {
 
 const genId = () => `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
+const formatName = (name) => {
+  if (!name) return name;
+  return name.replace(/\w\S*/g, (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase());
+};
+
 export function AppProvider({ children }) {
   const [products, setProducts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -25,7 +30,13 @@ export function AppProvider({ children }) {
           AsyncStorage.getItem(KEYS.TRANSACTIONS),
           AsyncStorage.getItem(KEYS.NOTES),
         ]);
-        if (p) setProducts(JSON.parse(p));
+        if (p) {
+          const parsedProducts = JSON.parse(p).map(prod => ({
+            ...prod,
+            name: formatName(prod.name)
+          }));
+          setProducts(parsedProducts);
+        }
         if (t) setTransactions(JSON.parse(t));
         if (n) setNotes(JSON.parse(n));
       } catch (e) {
@@ -42,7 +53,8 @@ export function AppProvider({ children }) {
 
   // ---- Products ----
   const addProduct = async ({ name, price, size, type }) => {
-    const product = { id: genId(), name, price: parseFloat(price), size, type, quantity: 0 };
+    const formattedName = formatName(name);
+    const product = { id: genId(), name: formattedName, price: parseFloat(price), size, type, quantity: 0 };
     const updated = [...products, product];
     setProducts(updated);
     await persist(KEYS.PRODUCTS, updated);
@@ -50,6 +62,9 @@ export function AppProvider({ children }) {
   };
 
   const updateProduct = async (id, updates) => {
+    if (updates.name) {
+      updates.name = formatName(updates.name);
+    }
     const updated = products.map(p => p.id === id ? { ...p, ...updates } : p);
     setProducts(updated);
     await persist(KEYS.PRODUCTS, updated);

@@ -306,7 +306,7 @@ function CaricoScreen() {
               </TouchableOpacity>
             </View>
             <FlatList
-              data={products}
+              data={[...products].sort((a, b) => a.name.localeCompare(b.name))}
               keyExtractor={i => i.id}
               style={{ maxHeight: 400 }}
               renderItem={({ item }) => (
