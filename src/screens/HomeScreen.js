@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  ScrollView, StatusBar, Alert,
+  ScrollView, StatusBar, Alert, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../context/AppContext';
@@ -12,7 +12,6 @@ export default function HomeScreen({ navigation }) {
   const [notesExpanded, setNotesExpanded] = useState(true);
 
   const activeNotes = useMemo(() => notes.filter(n => !n.paid), [notes]);
-  const paidNotes = useMemo(() => notes.filter(n => n.paid), [notes]);
 
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -41,9 +40,22 @@ export default function HomeScreen({ navigation }) {
   const inStockSum = useMemo(() => products.reduce((sum, p) => sum + (p.quantity || 0), 0), [products]);
 
   const handleMarkPaid = (note) => {
-    Alert.alert('Segna come pagato', `"${note.text}" (€${note.amount.toFixed(2)}) sarà segnata come pagata.`, [
+    const isDebt = note.isDebt || Boolean(note.debtName);
+    const title = isDebt ? 'Estingui debito' : 'Segna come pagato';
+    const description = isDebt
+      ? `Il debito di ${note.debtName || note.text.replace('Debito di ', '')} (€${note.amount.toFixed(2)}) verrà estinto.`
+      : `"${note.text}" (€${note.amount.toFixed(2)}) sarà segnata come pagata.`;
+
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(`${title}\n\n${description}`)) {
+        markNotePaid(note.id);
+      }
+      return;
+    }
+
+    Alert.alert(title, description, [
       { text: 'Annulla', style: 'cancel' },
-      { text: 'Conferma', onPress: () => markNotePaid(note.id) },
+      { text: isDebt ? 'Estingui' : 'Conferma', onPress: () => markNotePaid(note.id) },
     ]);
   };
 
@@ -118,16 +130,17 @@ export default function HomeScreen({ navigation }) {
                     <Text style={styles.noteAmount}>€{note.amount.toFixed(2)} · {new Date(note.date).toLocaleDateString('it-IT')}</Text>
                   </View>
                   <TouchableOpacity onPress={() => handleMarkPaid(note)} style={styles.noteBtn}>
-                    <Ionicons name="checkmark-circle" size={22} color={COLORS.accent} />
+                    <Ionicons
+                      name={note.isDebt || note.debtName ? 'wallet-outline' : 'checkmark-circle'}
+                      size={22}
+                      color={note.isDebt || note.debtName ? COLORS.warning : COLORS.accent}
+                    />
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => handleDeleteNote(note)} style={styles.noteBtn}>
                     <Ionicons name="trash" size={20} color={COLORS.danger} />
                   </TouchableOpacity>
                 </View>
               ))
-            )}
-            {paidNotes.length > 0 && (
-              <Text style={styles.paidLabel}>✓ {paidNotes.length} nota/e già pagate</Text>
             )}
           </View>
         )}
@@ -229,7 +242,6 @@ const styles = StyleSheet.create({
   noteText: { fontSize: SIZES.md, color: COLORS.text, fontWeight: '600' },
   noteAmount: { fontSize: SIZES.sm, color: COLORS.textMuted, marginTop: 2 },
   noteBtn: { padding: 4, marginLeft: 6 },
-  paidLabel: { fontSize: SIZES.sm, color: COLORS.textDim, textAlign: 'center', marginTop: 8 },
 
   sectionTitle: { fontSize: SIZES.lg, fontWeight: '700', color: COLORS.text, marginBottom: 14 },
   navGrid: { gap: 12 },

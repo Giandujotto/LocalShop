@@ -49,6 +49,12 @@ function TxCard({ tx }) {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.txType}>{isVendita ? 'Vendita' : 'Carico'}</Text>
+        {tx.isDebt && tx.debtName && (
+          <View style={styles.debtBadge}>
+            <Ionicons name="person" size={12} color={COLORS.warning} />
+            <Text style={styles.debtBadgeText}>Debito di {tx.debtName}</Text>
+          </View>
+        )}
         {tx.items.map((item, idx) => (
           <Text key={idx} style={styles.txItem}>
             {item.quantity}× {item.name} {item.size}
@@ -216,4 +222,10 @@ const styles = StyleSheet.create({
   txNoteText: { fontSize: SIZES.xs, color: COLORS.warning, fontStyle: 'italic' },
   txTotal: { fontSize: SIZES.base, fontWeight: '800' },
   txTime: { fontSize: SIZES.xs, color: COLORS.textDim, marginTop: 2 },
+  debtBadge: {
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4,
+    backgroundColor: COLORS.warningDim, borderRadius: 6,
+    paddingHorizontal: 7, paddingVertical: 3, marginBottom: 4,
+  },
+  debtBadgeText: { fontSize: SIZES.xs, color: COLORS.warning, fontWeight: '700' },
 });

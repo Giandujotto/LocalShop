@@ -19,6 +19,8 @@ function VenditaScreen() {
   }, [products]);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [note, setNote] = useState('');
+  const [isDebt, setIsDebt] = useState(false);
+  const [debtName, setDebtName] = useState('');
   const [showProductPicker, setShowProductPicker] = useState(false);
   const [showPriceModal, setShowPriceModal] = useState(false);
   const [customQty, setCustomQty] = useState('1');
@@ -59,14 +61,17 @@ function VenditaScreen() {
 
   const confirmSale = async () => {
     if (cart.length === 0) { Alert.alert('Carrello vuoto', 'Aggiungi almeno un prodotto'); return; }
-    await addVendita({ items: cart, note });
+    if (isDebt && !debtName.trim()) { Alert.alert('Nome mancante', 'Inserisci il nome di chi deve il pagamento'); return; }
+    await addVendita({ items: cart, note, isDebt, debtName });
     const hasNote = note && note.trim();
     Alert.alert(
       '✅ Vendita registrata',
-      `Totale: €${total.toFixed(2)}\nTransazione salvata.${hasNote ? '\n\n📌 Nota creata nella Home!' : ''}`,
+      `Totale: €${total.toFixed(2)}\nTransazione salvata.${isDebt ? `\n\n💳 Debito di ${debtName.trim()} creato nella Home!` : hasNote ? '\n\n📌 Nota creata nella Home!' : ''}`,
     );
     setCart([]);
     setNote('');
+    setIsDebt(false);
+    setDebtName('');
   };
 
   return (
@@ -99,6 +104,29 @@ function VenditaScreen() {
           <Text style={styles.addProductBtnText}>Aggiungi Prodotto</Text>
         </TouchableOpacity>
 
+        {/* Debt */}
+        <TouchableOpacity
+          style={[styles.debtToggle, isDebt && styles.debtToggleActive]}
+          onPress={() => setIsDebt(v => !v)}
+          activeOpacity={0.85}
+        >
+          <Ionicons name={isDebt ? 'checkbox' : 'square-outline'} size={22} color={isDebt ? COLORS.warning : COLORS.textMuted} />
+          <Text style={[styles.debtToggleText, isDebt && { color: COLORS.warning }]}>Segna come debito</Text>
+        </TouchableOpacity>
+
+        {isDebt && (
+          <>
+            <Text style={styles.label}>Nome del debitore</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Es. Mario Rossi"
+              placeholderTextColor={COLORS.textDim}
+              value={debtName}
+              onChangeText={setDebtName}
+            />
+          </>
+        )}
+
         {/* Note Field */}
         <Text style={styles.label}>Nota (opzionale)</Text>
         <TextInput
@@ -109,9 +137,6 @@ function VenditaScreen() {
           onChangeText={setNote}
           multiline
         />
-        <Text style={styles.noteHint}>
-          💡 Se inserisci una nota verrà creato un appunto nella Home
-        </Text>
 
         {/* Total + Confirm */}
         {cart.length > 0 && (
@@ -220,6 +245,14 @@ function CaricoScreen() {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [qtyInput, setQtyInput] = useState('');
   const [showQtyModal, setShowQtyModal] = useState(false);
+  const [productSearch, setProductSearch] = useState('');
+
+  const filteredProducts = useMemo(() => {
+    const query = productSearch.trim().toLowerCase();
+    return [...products]
+      .filter(p => !query || p.name.toLowerCase().includes(query))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [products, productSearch]);
 
   const selectProduct = (product) => {
     setSelectedProduct(product);
@@ -270,7 +303,11 @@ function CaricoScreen() {
           ))
         )}
 
-        <TouchableOpacity style={styles.addProductBtn} onPress={() => setShowProductPicker(true)} activeOpacity={0.85}>
+        <TouchableOpacity
+          style={styles.addProductBtn}
+          onPress={() => { setProductSearch(''); setShowProductPicker(true); }}
+          activeOpacity={0.85}
+        >
           <Ionicons name="add-circle-outline" size={20} color={COLORS.carico} />
           <Text style={[styles.addProductBtnText, { color: COLORS.carico }]}>Seleziona Prodotto</Text>
         </TouchableOpacity>
@@ -305,8 +342,19 @@ function CaricoScreen() {
                 <Ionicons name="close" size={24} color={COLORS.textMuted} />
               </TouchableOpacity>
             </View>
+            {/* Search Bar */}
+            <View style={styles.searchBar}>
+              <Ionicons name="search" size={18} color={COLORS.textMuted} />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Cerca prodotto per nome..."
+                placeholderTextColor={COLORS.textDim}
+                value={productSearch}
+                onChangeText={setProductSearch}
+              />
+            </View>
             <FlatList
-              data={[...products].sort((a, b) => a.name.localeCompare(b.name))}
+              data={filteredProducts}
               keyExtractor={i => i.id}
               style={{ maxHeight: 400 }}
               renderItem={({ item }) => (
@@ -419,13 +467,26 @@ const styles = StyleSheet.create({
   addProductBtnText: { fontSize: SIZES.base, fontWeight: '700', color: COLORS.accent },
 
   label: { fontSize: SIZES.sm, color: COLORS.textMuted, fontWeight: '600', marginBottom: 6, marginTop: 12 },
-  noteHint: { fontSize: SIZES.xs, color: COLORS.textDim, marginTop: 6 },
   input: {
     backgroundColor: COLORS.card, borderRadius: SIZES.radius, borderWidth: 1,
     borderColor: COLORS.border, color: COLORS.text, fontSize: SIZES.base,
     paddingHorizontal: 14, paddingVertical: 12,
   },
-  defaultPriceHint: { fontWeight: '400', color: COLORS.textDim, fontSize: SIZES.xs },
+  debtToggle: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    marginTop: 14, paddingVertical: 12, paddingHorizontal: 14,
+    backgroundColor: COLORS.card, borderRadius: SIZES.radius,
+    borderWidth: 1, borderColor: COLORS.border,
+  },
+  debtToggleActive: { borderColor: COLORS.warning, backgroundColor: COLORS.warningDim },
+  debtToggleText: { color: COLORS.textMuted, fontSize: SIZES.base, fontWeight: '700' },
+  searchBar: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: COLORS.card, borderRadius: SIZES.radius,
+    borderWidth: 1, borderColor: COLORS.border,
+    paddingHorizontal: 12, marginBottom: 8,
+  },
+  searchInput: { flex: 1, color: COLORS.text, fontSize: SIZES.base, paddingVertical: 12 },
 
   presetsRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   preset: {

@@ -106,7 +106,7 @@ export function AppProvider({ children }) {
   };
 
   // ---- Vendita (sale) ----
-  const addVendita = async ({ items, note }) => {
+  const addVendita = async ({ items, note, isDebt, debtName }) => {
     const enrichedItems = items.map(item => {
       const product = products.find(p => p.id === item.productId);
       return { ...item, name: product?.name, size: product?.size, defaultPrice: product?.price };
@@ -116,6 +116,8 @@ export function AppProvider({ children }) {
       type: 'vendita',
       items: enrichedItems,
       note: note || null,
+      isDebt: Boolean(isDebt),
+      debtName: isDebt ? (debtName || '').trim() : null,
       date: new Date().toISOString(),
     };
     let updatedProducts = [...products];
@@ -131,11 +133,27 @@ export function AppProvider({ children }) {
     const updatedTx = [transaction, ...transactions];
     setTransactions(updatedTx);
     await persist(KEYS.TRANSACTIONS, updatedTx);
-    if (note && note.trim()) {
-      const totalAmount = enrichedItems.reduce(
-        (sum, i) => sum + parseFloat(i.price) * parseInt(i.quantity, 10),
-        0
-      );
+
+    const totalAmount = enrichedItems.reduce(
+      (sum, i) => sum + parseFloat(i.price) * parseInt(i.quantity, 10),
+      0
+    );
+
+    if (isDebt && (debtName || '').trim()) {
+      const newNote = {
+        id: genId(),
+        text: `Debito di ${debtName.trim()}`,
+        amount: totalAmount,
+        date: new Date().toISOString(),
+        transactionId: transaction.id,
+        paid: false,
+        isDebt: true,
+        debtName: debtName.trim(),
+      };
+      const updatedNotes = [...notes, newNote];
+      setNotes(updatedNotes);
+      await persist(KEYS.NOTES, updatedNotes);
+    } else if (note && note.trim()) {
       const newNote = {
         id: genId(),
         text: note.trim(),
@@ -143,6 +161,7 @@ export function AppProvider({ children }) {
         date: new Date().toISOString(),
         transactionId: transaction.id,
         paid: false,
+        isDebt: false,
       };
       const updatedNotes = [...notes, newNote];
       setNotes(updatedNotes);
